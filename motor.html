@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Motor trip?</title>
+<style>
+:root {
+  --bg: #0f0f0f;
+  --surface: #1c1c1e;
+  --surface2: #2c2c2e;
+  --border: #38383a;
+  --accent: #ff6b00;
+  --accent-dim: rgba(255,107,0,0.15);
+  --text: #f2f2f7;
+  --muted: #8e8e93;
+  --success: #30d158;
+  --warning: #ff9f0a;
+  --danger: #ff3b30;
+  --r: 14px;
+  --r-sm: 10px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;overflow:hidden;}
+body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display',sans-serif;background:var(--bg);color:var(--text);font-size:16px;}
+
+/* ── SCREENS ── */
+.screen{display:none;position:absolute;inset:0;flex-direction:column;overflow:hidden;}
+.screen.active{display:flex;}
+
+/* ── HEADER ── */
+.hdr{display:flex;align-items:center;gap:10px;padding:12px 16px 10px;background:var(--surface);border-bottom:1px solid var(--border);flex-shrink:0;padding-top:calc(12px + env(safe-area-inset-top,0px));}
+.hdr h1{font-size:17px;font-weight:700;flex:1;}
+.back{background:none;border:none;color:var(--accent);font-size:16px;padding:8px;margin:-8px -4px -8px -8px;cursor:pointer;font-family:inherit;white-space:nowrap;}
+.hdr-btn{background:none;border:none;color:var(--muted);font-size:22px;padding:6px;cursor:pointer;line-height:1;}
+.hdr-btn:active{opacity:.6;}
+
+/* ── SCROLL CONTENT ── */
+.scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px;padding-bottom:calc(90px + env(safe-area-inset-bottom,0px));}
+
+/* ── BUTTONS ── */
+.btn{display:block;width:100%;padding:15px 20px;border-radius:var(--r);border:none;font-size:16px;font-weight:600;cursor:pointer;text-align:center;font-family:inherit;transition:opacity .15s;}
+.btn:active{opacity:.75;}
+.btn-primary{background:var(--accent);color:#fff;}
+.btn-secondary{background:var(--surface2);color:var(--text);border:1px solid var(--border);}
+.btn-ghost{background:transparent;color:var(--accent);border:1.5px solid var(--accent);}
+.btn-danger{background:var(--danger);color:#fff;}
+.btn-sm{padding:10px 16px;font-size:14px;}
+.btn-row{display:flex;gap:10px;}
+.btn-row .btn{flex:1;}
+
+/* ── HOME ── */
+.hero{text-align:center;padding:36px 20px 24px;}
+.hero-icon{font-size:72px;line-height:1;margin-bottom:12px;}
+.hero h1{font-size:30px;font-weight:800;letter-spacing:-.5px;}
+.hero p{color:var(--muted);font-size:15px;margin-top:6px;}
+.home-cta{padding:0 16px 20px;}
+.home-cta .btn{font-size:18px;padding:20px;}
+.quickgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 16px 20px;}
+.qcard{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:18px 14px;text-align:center;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;}
+.qcard:active{background:var(--surface2);}
+.qcard-icon{font-size:30px;}
+.qcard-title{font-size:14px;font-weight:600;}
+.qcard-sub{font-size:12px;color:var(--muted);}
+.sec-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:10px;}
+
+/* ── PROGRESS BAR ── */
+.pbar-wrap{height:4px;background:var(--border);border-radius:2px;overflow:hidden;margin-bottom:20px;}
+.pbar-fill{height:100%;background:var(--accent);border-radius:2px;transition:width .3s;}
+
+/* ── QUESTION CARD ── */
+.qcard2{background:var(--surface);border-radius:var(--r);padding:22px 18px;margin-bottom:16px;}
+.qlabel{font-size:19px;font-weight:700;margin-bottom:20px;line-height:1.3;}
+
+/* temp slider */
+.temp-big{font-size:54px;font-weight:800;text-align:center;margin-bottom:8px;line-height:1;}
+.temp-unit{font-size:26px;color:var(--muted);font-weight:500;}
+input[type=range]{width:100%;height:6px;-webkit-appearance:none;background:var(--border);border-radius:3px;outline:none;margin:10px 0 4px;}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:var(--accent);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.4);}
+.temp-ends{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);}
+
+/* single / multi choice */
+.choices{display:flex;flex-direction:column;gap:10px;}
+.choice{background:var(--surface2);border:2px solid var(--border);border-radius:var(--r-sm);padding:14px 16px;font-size:16px;color:var(--text);cursor:pointer;text-align:left;display:flex;align-items:center;gap:12px;min-height:54px;font-family:inherit;width:100;}
+.choice.sel{border-color:var(--accent);background:var(--accent-dim);color:var(--accent);}
+.choice:active{opacity:.75;}
+.choice-ico{font-size:22px;width:28px;text-align:center;flex-shrink:0;}
+.multi-check{width:24px;height:24px;border-radius:7px;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.sel .multi-check{background:var(--accent);border-color:var(--accent);}
+.sel .multi-check::after{content:'✓';color:#fff;font-size:13px;font-weight:700;}
+.multi-hint{font-size:13px;color:var(--muted);margin-top:10px;}
+
+/* ── REC SCREEN ── */
+.rec-bar{background:var(--surface);border-radius:var(--r);padding:14px 16px;margin-bottom:14px;display:flex;align-items:center;gap:16px;}
+.rec-count{font-size:26px;font-weight:800;color:var(--accent);}
+.rec-sub{font-size:12px;color:var(--muted);}
+.rec-section{background:var(--surface);border-radius:var(--r);margin-bottom:12px;overflow:hidden;}
+.rec-sec-hdr{padding:11px 14px;background:var(--surface2);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);display:flex;align-items:center;gap:8px;}
+.rec-item{padding:13px 14px;border-top:1px solid var(--border);display:flex;align-items:flex-start;gap:12px;}
+.rec-item:first-child{border-top:none;}
+.rec-cb{width:26px;height:26px;border-radius:7px;border:2px solid var(--border);flex-shrink:0;cursor:pointer;display:flex;align-items:center;justify-content:center;margin-top:1px;transition:all .15s;}
+.rec-cb.chk{background:var(--success);border-color:var(--success);}
+.rec-cb.chk::after{content:'✓';color:#fff;font-size:14px;font-weight:700;}
+.rec-name{font-size:16px;font-weight:600;margin-bottom:3px;}
+.rec-note{font-size:13px;color:var(--muted);line-height:1.45;}
+.rec-item.done .rec-name{text-decoration:line-through;color:var(--muted);}
+.warn-box{background:rgba(255,159,10,.12);border:1px solid var(--warning);border-radius:var(--r-sm);padding:10px 12px;font-size:13px;color:var(--warning);display:flex;gap:8px;margin-top:8px;line-height:1.4;}
+
+/* ── GEAR SCREEN ── */
+.pill-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;}
+.pill{background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:5px 13px;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer;}
+.pill.on{background:var(--accent-dim);border-color:var(--accent);color:var(--accent);}
+.gear-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px 14px;display:flex;align-items:flex-start;gap:10px;margin-bottom:8px;}
+.gear-info{flex:1;min-width:0;}
+.gear-name{font-size:15px;font-weight:600;margin-bottom:3px;}
+.gear-meta{font-size:12px;color:var(--muted);}
+.gear-note-txt{font-size:12px;color:var(--muted);margin-top:4px;font-style:italic;}
+.gear-acts{display:flex;gap:6px;flex-shrink:0;}
+.ico-btn2{background:var(--surface2);border:none;border-radius:var(--r-sm);padding:8px 10px;font-size:15px;cursor:pointer;}
+.ico-btn2:active{opacity:.6;}
+
+/* ── HISTORY ── */
+.hist-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:15px;margin-bottom:10px;}
+.hist-date{font-size:12px;color:var(--muted);margin-bottom:6px;}
+.hist-title{font-size:16px;font-weight:700;margin-bottom:8px;}
+.hist-tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;}
+.hist-tag{background:var(--surface2);border-radius:20px;padding:3px 10px;font-size:12px;color:var(--muted);}
+
+/* ── SETTINGS ── */
+.q-row{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-sm);padding:12px 14px;display:flex;align-items:center;gap:10px;margin-bottom:8px;}
+.q-row-info{flex:1;}
+.q-row-label{font-size:14px;font-weight:600;}
+.q-row-type{font-size:12px;color:var(--muted);}
+
+/* ── MODAL ── */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:500;display:none;align-items:flex-end;}
+.overlay.open{display:flex;}
+.modal{background:var(--surface);border-radius:var(--r) var(--r) 0 0;padding:22px 18px;width:100%;max-height:88vh;overflow-y:auto;padding-bottom:calc(22px + env(safe-area-inset-bottom,0px));}
+.modal-title{font-size:18px;font-weight:700;margin-bottom:18px;}
+
+/* ── FORM ── */
+.fg{margin-bottom:14px;}
+.flabel{font-size:13px;font-weight:600;color:var(--muted);margin-bottom:5px;display:block;}
+.finput{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r-sm);padding:12px 13px;font-size:16px;color:var(--text);outline:none;font-family:inherit;}
+.finput:focus{border-color:var(--accent);}
+select.finput{-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238e8e93' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center;}
+textarea.finput{resize:vertical;min-height:80px;}
+
+/* ── UTILS ── */
+.mt8{margin-top:8px;}.mt12{margin-top:12px;}.mt16{margin-top:16px;}.mt20{margin-top:20px;}
+.mb8{margin-bottom:8px;}.mb12{margin-bottom:12px;}.mb16{margin-bottom:16px;}
+.hidden{display:none!important;}
+.empty{text-align:center;padding:48px 20px;color:var(--muted);}
+.empty-ico{font-size:48px;margin-bottom:12px;}
+.divider{height:1px;background:var(--border);margin:14px 0;}
+.c-cold{color:#64b5f6;}.c-mild{color:#81c784;}.c-warm{color:#ffb74d;}.c-hot{color:#ff7043;}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════ HOME ═══════════════════════════════════ -->
+<div id="s-home" class="screen active">
+  <div class="scroll" style="padding-top:calc(16px + env(safe-area-inset-top,0px))">
+    <div class="hero">
+      <div class="hero-icon">🏍️</div>
+      <h1>Motor trip?</h1>
+      <p>Slimme uitrustingsadviseur voor jouw rit</p>
+    </div>
+    <div class="home-cta">
+      <button class="btn btn-primary" onclick="startNewRide()">🚀 Nieuwe rit plannen</button>
+    </div>
+    <div class="quickgrid">
+      <div class="qcard" onclick="go('gear')">
+        <div class="qcard-icon">🧤</div>
+        <div class="qcard-title">Uitrusting</div>
+        <div class="qcard-sub">Beheer je gear</div>
+      </div>
+      <div class="qcard" onclick="go('history')">
+        <div class="qcard-icon">📋</div>
+        <div class="qcard-title">Ritten</div>
+        <div class="qcard-sub">Geschiedenis</div>
+      </div>
+      <div class="qcard" onclick="go('settings')">
+        <div class="qcard-icon">⚙️</div>
+        <div class="qcard-title">Instellingen</div>
+        <div class="qcard-sub">Vragen aanpassen</div>
+      </div>
+      <div class="qcard" onclick="openModal('m-temptip')">
+        <div class="qcard-icon">🌡️</div>
+        <div class="qcard-title">Lagen gids</div>
+        <div class="qcard-sub">Snel overzicht</div>
+      </div>
+    </div>
+    <div id="home-recent" class="hidden" style="padding:0 16px 20px">
+      <div class="sec-title">Recente ritten</div>
+      <div id="home-recent-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════ SETUP ════════════════════════════════════ -->
+<div id="s-setup" class="screen">
+  <div class="hdr">
+    <button class="back" onclick="go('home')">← Terug</button>
+    <h1 id="setup-hdr-title">Rit instellen</h1>
+  </div>
+  <div class="scroll">
+    <div class="pbar-wrap"><div class="pbar-fill" id="setup-pbar"></div></div>
+    <div id="q-container"></div>
+    <div class="btn-row mt16" style="margin-bottom:8px">
+      <button class="btn btn-secondary" id="btn-prev" onclick="prevQ()" style="display:none">← Vorige</button>
+      <button class="btn btn-primary" id="btn-next" onclick="nextQ()">Volgende →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════ REC ══════════════════════════════════════ -->
+<div id="s-rec" class="screen">
+  <div class="hdr">
+    <button class="back" onclick="go('home')">← Terug</button>
+    <h1>Jouw uitrusting</h1>
+    <button class="hdr-btn" onclick="saveRide()" title="Opslaan">💾</button>
+    <button class="hdr-btn" onclick="startNewRide()" title="Nieuwe rit">🔄</button>
+  </div>
+  <div class="scroll">
+    <div class="rec-bar" id="rec-bar">
+      <div>
+        <div class="rec-count" id="rec-count-txt">0/0</div>
+        <div class="rec-sub">items klaar</div>
+      </div>
+      <div style="flex:1"><div class="pbar-wrap" style="margin:0"><div class="pbar-fill" id="rec-pbar"></div></div></div>
+    </div>
+    <div id="rec-content"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════ GEAR ════════════════════════════════════ -->
+<div id="s-gear" class="screen">
+  <div class="hdr">
+    <button class="back" onclick="go('home')">← Terug</button>
+    <h1>Uitrusting</h1>
+    <button class="hdr-btn" onclick="openAddGear()">➕</button>
+  </div>
+  <div class="scroll">
+    <div class="pill-row" id="gear-pills"></div>
+    <div id="gear-list"></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════ HISTORY ══════════════════════════════════ -->
+<div id="s-history" class="screen">
+  <div class="hdr">
+    <button class="back" onclick="go('home')">← Terug</button>
+    <h1>Rittengeschiedenis</h1>
+    <button class="hdr-btn" onclick="clearHistory()">🗑️</button>
+  </div>
+  <div class="scroll" id="history-list"></div>
+</div>
+
+<!-- ═══════════════════════════════════ SETTINGS ════════════════════════════════ -->
+<div id="s-settings" class="screen">
+  <div class="hdr">
+    <button class="back" onclick="go('home')">← Terug</button>
+    <h1>Instellingen</h1>
+  </div>
+  <div class="scroll">
+    <div class="sec-title">Vragen bij ritplanning</div>
+    <div id="q-list"></div>
+    <button class="btn btn-ghost btn-sm mt8" onclick="openAddQuestion()">+ Vraag toevoegen</button>
+    <div class="divider mt16"></div>
+    <div class="sec-title">Vaste lijst (altijd mee)</div>
+    <div id="fixed-list"></div>
+    <button class="btn btn-ghost btn-sm mt8" onclick="openAddFixed()">+ Item toevoegen</button>
+    <div class="divider mt16"></div>
+    <div class="sec-title">Data</div>
+    <button class="btn btn-danger btn-sm" onclick="resetAll()">⚠️ Alle data resetten</button>
+  </div>
+</div>
+
+<!-- ════════════════════════════════ MODALS ═════════════════════════════════════ -->
+
+<!-- Confirm dialog -->
+<div class="overlay" id="m-confirm" onclick="">
+  <div class="modal">
+    <div class="modal-title" id="m-confirm-title">Weet je het zeker?</div>
+    <p id="m-confirm-msg" style="color:var(--muted);font-size:15px;margin-bottom:20px"></p>
+    <div class="btn-row">
+      <button class="btn btn-secondary" onclick="closeModal('m-confirm')">Annuleren</button>
+      <button class="btn btn-danger" id="m-confirm-ok">Verwijderen</button>
+    </div>
+  </div>
+</div>
+
+<!-- Temp tip -->
+<div class="overlay" id="m-temptip" onclick="if(event.target===this)closeModal('m-temptip')">
+  <div class="modal">
+    <div class="modal-title">🌡️ Temperatuurgids</div>
+    <div style="font-size:14px;line-height:1.9">
+      <b class="c-cold">5–10°C</b>: Infinity 2 + windvoering · thermoshirt · thermobroek · winterhandschoenen · normale buff<br>
+      <b class="c-cold">10–15°C</b>: Infinity 2 · thermoshirt of sporttrui · thermobroek · mid-season handschoenen<br>
+      <b class="c-mild">15–20°C</b>: Infinity 2 z/voering · motorshirt · motorjeans of zomerbroek · mid-season handschoenen<br>
+      <b class="c-warm">20–30°C</b>: Mesh zomerjas · airflow broek · Dainese schoenen · zomerhandschoenen · SPF50 buff<br>
+      <b>🌧️ Regen</b>: Infinity 2 + regenpak · mid/winter handschoenen afhankelijk van temp
+    </div>
+    <button class="btn btn-secondary mt16" onclick="closeModal('m-temptip')">Sluiten</button>
+  </div>
+</div>
+
+<!-- Add/edit gear -->
+<div class="overlay" id="m-gear" onclick="if(event.target===this)closeModal('m-gear')">
+  <div class="modal">
+    <div class="modal-title" id="m-gear-title">Gear toevoegen</div>
+    <div class="fg"><label class="flabel">Naam *</label><input class="finput" id="mg-name" type="text" placeholder="bijv. Richa Infinity 2"></div>
+    <div class="fg"><label class="flabel">Categorie</label>
+      <select class="finput" id="mg-cat">
+        <option value="jas">Jas</option><option value="laag">Basis/midlaag</option>
+        <option value="handschoenen">Handschoenen</option><option value="broek">Broek</option>
+        <option value="schoenen">Schoenen</option><option value="nek">Nek</option>
+        <option value="regen">Regengear</option><option value="overig">Overig</option>
+      </select>
+    </div>
+    <div style="display:flex;gap:10px">
+      <div class="fg" style="flex:1"><label class="flabel">Min °C</label><input class="finput" id="mg-tmin" type="number" placeholder="0"></div>
+      <div class="fg" style="flex:1"><label class="flabel">Max °C</label><input class="finput" id="mg-tmax" type="number" placeholder="40"></div>
+    </div>
+    <div class="fg"><label class="flabel">Bij regen?</label>
+      <select class="finput" id="mg-rain">
+        <option value="any">Altijd</option><option value="yes">Ja (bij regen)</option><option value="no">Nee (niet bij regen)</option>
+      </select>
+    </div>
+    <div class="fg"><label class="flabel">Notitie</label><textarea class="finput" id="mg-note" placeholder="Extra info..."></textarea></div>
+    <input type="hidden" id="mg-id">
+    <div class="btn-row mt12">
+      <button class="btn btn-secondary" onclick="closeModal('m-gear')">Annuleren</button>
+      <button class="btn btn-primary" onclick="saveGear()">Opslaan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add/edit question -->
+<div class="overlay" id="m-question" onclick="if(event.target===this)closeModal('m-question')">
+  <div class="modal">
+    <div class="modal-title" id="m-q-title">Vraag toevoegen</div>
+    <div class="fg"><label class="flabel">Vraag / Label *</label><input class="finput" id="mq-label" type="text" placeholder="bijv. Hoe lang is de rit?"></div>
+    <div class="fg"><label class="flabel">Type</label>
+      <select class="finput" id="mq-type" onchange="renderQOptsField()">
+        <option value="single">Enkelvoudige keuze</option>
+        <option value="multi">Meervoudige keuze</option>
+        <option value="slider">Slider (temperatuur)</option>
+      </select>
+    </div>
+    <div id="mq-opts-wrap">
+      <div class="fg"><label class="flabel">Opties (één per regel)</label><textarea class="finput" id="mq-opts" rows="4" placeholder="Optie 1&#10;Optie 2&#10;Optie 3"></textarea></div>
+    </div>
+    <div class="fg"><label class="flabel">Sleutel (geen spaties) *</label><input class="finput" id="mq-key" type="text" placeholder="bijv. ritType"></div>
+    <input type="hidden" id="mq-id">
+    <div class="btn-row mt12">
+      <button class="btn btn-secondary" onclick="closeModal('m-question')">Annuleren</button>
+      <button class="btn btn-primary" onclick="saveQuestion()">Opslaan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add fixed item -->
+<div class="overlay" id="m-fixed" onclick="if(event.target===this)closeModal('m-fixed')">
+  <div class="modal">
+    <div class="modal-title">Vast item toevoegen</div>
+    <div class="fg"><label class="flabel">Naam *</label><input class="finput" id="mf-name" type="text" placeholder="bijv. Paspoort"></div>
+    <div class="btn-row mt12">
+      <button class="btn btn-secondary" onclick="closeModal('m-fixed')">Annuleren</button>
+      <button class="btn btn-primary" onclick="saveFixed()">Toevoegen</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════════
+//  DEFAULT DATA
+// ════════════════════════════════════════════════════════════
+
+const DEF_FIXED = [
+  {id:'f1',name:'Helm (vizier schoon?)'},{id:'f2',name:'Rijbewijs'},
+  {id:'f3',name:'Sleutels'},{id:'f4',name:'Telefoon'},
+  {id:'f5',name:'Quad Lock (goed vast?)'},{id:'f6',name:'Bandenspanning gecheckt'},
+  {id:'f7',name:'Benzine voldoende'},{id:'f8',name:'Handpomp'},
+  {id:'f9',name:'Cardo (opgeladen?)'},
+];
+
+const DEF_QUESTIONS = [
+  {id:'qq1',key:'temperatuur',label:'Wat is de temperatuur?',type:'slider',min:0,max:40,unit:'°C',def:18},
+  {id:'qq2',key:'regen',label:'Regen verwacht?',type:'single',options:[
+    {v:'nee',label:'Nee',icon:'☀️'},{v:'misschien',label:'Misschien',icon:'🌤️'},{v:'ja',label:'Ja',icon:'🌧️'}]},
+  {id:'qq3',key:'ritType',label:'Type rit?',type:'single',options:[
+    {v:'kort',label:'Kort (< 1 uur)',icon:'⚡'},{v:'stad',label:'Stad',icon:'🏙️'},
+    {v:'dagrit',label:'Dagrit',icon:'🗺️'},{v:'touring',label:'Lange touring',icon:'🌍'}]},
+  {id:'qq4',key:'vertrek',label:'Wanneer vertrek je?',type:'single',options:[
+    {v:'ochtend',label:'Vroeg (ochtend)',icon:'🌅'},{v:'overdag',label:'Overdag',icon:'☀️'},{v:'aldag',label:'De hele dag',icon:'🕐'}]},
+  {id:'qq5',key:'bagage',label:'Extra bagage?',type:'multi',options:[
+    {v:'tanktas',label:'Tanktas',icon:'🎒'},{v:'achtertas',label:'Achtertas',icon:'👜'},{v:'topkoffer',label:'Topkoffer',icon:'🧳'}]},
+];
+
+const DEF_GEAR = [
+  {id:'g1',name:'Richa Infinity 2 + windvoering',category:'jas',tempMin:0,tempMax:15,rain:'any',note:'Windvoering erin voor extra warmte en windbescherming'},
+  {id:'g2',name:'Richa Infinity 2 zonder voering',category:'jas',tempMin:15,tempMax:22,rain:'no',note:'Comfortabel bij mild weer zonder koude wind'},
+  {id:'g3',name:'Mesh zomerjas',category:'jas',tempMin:20,tempMax:40,rain:'no',note:'Maximale ventilatie voor warme zomerdagen — niet bij regen'},
+  {id:'g4',name:'Thermoshirt',category:'laag',tempMin:0,tempMax:15,rain:'any',note:'Houdt warmte vast bij koude starts en lange ritten'},
+  {id:'g5',name:'Dunne sporttrui/longsleeve',category:'laag',tempMin:10,tempMax:18,rain:'any',note:'Handig voor overgangstemperaturen — uitdoen als het warmer wordt'},
+  {id:'g6',name:'Motorshirt',category:'laag',tempMin:15,tempMax:30,rain:'any',note:'Comfortabele basislaag voor warm weer'},
+  {id:'g7',name:'Winterhandschoenen',category:'handschoenen',tempMin:0,tempMax:12,rain:'any',note:'Maximale warmte en bescherming bij koude en natte omstandigheden'},
+  {id:'g8',name:'Mid-season handschoenen',category:'handschoenen',tempMin:12,tempMax:22,rain:'any',note:'Beste allround keuze — standaard aanbeveling'},
+  {id:'g9',name:'Zomerhandschoenen',category:'handschoenen',tempMin:20,tempMax:40,rain:'no',note:'Licht en geventileerd — niet voor koude starts of wind onder 18°C'},
+  {id:'g10',name:'Thermobroek (extra laag)',category:'broek',tempMin:0,tempMax:15,rain:'any',note:'Extra warmtelaag voor koude ochtenden en lange ritten'},
+  {id:'g11',name:'Motorjeans',category:'broek',tempMin:15,tempMax:28,rain:'no',note:'Casual en comfortabel voor droog weer'},
+  {id:'g12',name:'Airflow zomerbroek',category:'broek',tempMin:18,tempMax:40,rain:'no',note:'Betere ventilatie voor lange zomerritten'},
+  {id:'g13',name:'Dainese Suburb Air',category:'schoenen',tempMin:15,tempMax:30,rain:'any',note:'Voorkeur voor lente/zomer touring — veilig en comfortabel'},
+  {id:'g14',name:'Timberlands',category:'schoenen',tempMin:10,tempMax:30,rain:'no',note:'Alleen voor korte ritten — minder bescherming dan motorschoenen'},
+  {id:'g15',name:'Normale buff',category:'nek',tempMin:0,tempMax:17,rain:'any',note:'Houdt nek warm bij koude wind en overgangsseizoen'},
+  {id:'g16',name:'Zomer buff SPF50',category:'nek',tempMin:18,tempMax:40,rain:'no',note:'Ademt goed en beschermt tegen de zon'},
+  {id:'g17',name:'Regenpak',category:'regen',tempMin:0,tempMax:40,rain:'yes',note:'Altijd meenemen als er regen verwacht wordt'},
+];
+
+// ════════════════════════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════════════════════════
+
+let S = {
+  questions: [], gear: [], fixed: [], history: [],
+  answers: {}, qIdx: 0,
+  recSections: [], recItems: [], recChecked: {},
+  gearFilter: 'all',
+};
+
+function load() {
+  try {
+    const raw = localStorage.getItem('motorapp2');
+    if (raw) {
+      const p = JSON.parse(raw);
+      S.questions = p.questions || DEF_QUESTIONS;
+      S.gear = p.gear || DEF_GEAR;
+      S.fixed = p.fixed || DEF_FIXED;
+      S.history = p.history || [];
+    } else {
+      S.questions = DEF_QUESTIONS;
+      S.gear = DEF_GEAR;
+      S.fixed = DEF_FIXED;
+      S.history = [];
+    }
+  } catch(e) {
+    S.questions = DEF_QUESTIONS; S.gear = DEF_GEAR;
+    S.fixed = DEF_FIXED; S.history = [];
+  }
+}
+
+function persist() {
+  localStorage.setItem('motorapp2', JSON.stringify({
+    questions: S.questions, gear: S.gear, fixed: S.fixed, history: S.history,
+  }));
+}
+
+// ════════════════════════════════════════════════════════════
+//  NAVIGATION
+// ════════════════════════════════════════════════════════════
+
+function go(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('s-' + name).classList.add('active');
+  if (name === 'home')     renderHome();
+  if (name === 'gear')     renderGear();
+  if (name === 'history')  renderHistory();
+  if (name === 'settings') renderSettings();
+}
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// ════════════════════════════════════════════════════════════
+//  HOME
+// ════════════════════════════════════════════════════════════
+
+function renderHome() {
+  const wrap = document.getElementById('home-recent');
+  const list = document.getElementById('home-recent-list');
+  if (!S.history.length) { wrap.classList.add('hidden'); return; }
+  wrap.classList.remove('hidden');
+  list.innerHTML = S.history.slice(0,3).map(r => `
+    <div class="hist-card">
+      <div class="hist-date">${fmtDate(r.date)}</div>
+      <div class="hist-title">${rideTitle(r.answers)}</div>
+      <button class="btn btn-ghost btn-sm" onclick="repeatRide('${r.id}')">🔄 Opnieuw plannen</button>
+    </div>`).join('');
+}
+
+// ════════════════════════════════════════════════════════════
+//  RIDE SETUP
+// ════════════════════════════════════════════════════════════
+
+function startNewRide() {
+  S.answers = {};
+  S.qIdx = 0;
+  go('setup');
+  renderQ();
+}
+
+function renderQ() {
+  const q = S.questions[S.qIdx];
+  const total = S.questions.length;
+  document.getElementById('setup-pbar').style.width = (S.qIdx / total * 100) + '%';
+  document.getElementById('setup-hdr-title').textContent = `Vraag ${S.qIdx + 1} van ${total}`;
+  document.getElementById('btn-prev').style.display = S.qIdx > 0 ? '' : 'none';
+  document.getElementById('btn-next').textContent = S.qIdx === total - 1 ? '✓ Aanbeveling bekijken' : 'Volgende →';
+  document.getElementById('q-container').innerHTML = buildQHTML(q);
+}
+
+function buildQHTML(q) {
+  const val = S.answers[q.key];
+  if (q.type === 'slider') {
+    const v = val !== undefined ? val : (q.def || 18);
+    const cls = v<=10?'c-cold':v<=18?'c-mild':v<=27?'c-warm':'c-hot';
+    return `<div class="qcard2">
+      <div class="qlabel">${q.label}</div>
+      <div class="temp-big ${cls}" id="tval">${v}<span class="temp-unit">${q.unit||'°C'}</span></div>
+      <input type="range" min="${q.min||0}" max="${q.max||40}" value="${v}"
+        oninput="onSlide('${q.key}',this.value)" onchange="onSlide('${q.key}',this.value)">
+      <div class="temp-ends"><span>${q.min||0}${q.unit||'°C'}</span><span>${q.max||40}${q.unit||'°C'}</span></div>
+    </div>`;
+  }
+  if (q.type === 'single') {
+    return `<div class="qcard2">
+      <div class="qlabel">${q.label}</div>
+      <div class="choices">${(q.options||[]).map(o=>`
+        <button class="choice ${val===o.v?'sel':''}" onclick="pickSingle('${q.key}','${o.v}')">
+          <span class="choice-ico">${o.icon||''}</span><span>${o.label}</span>
+        </button>`).join('')}
+      </div></div>`;
+  }
+  if (q.type === 'multi') {
+    const sel = Array.isArray(val) ? val : [];
+    return `<div class="qcard2">
+      <div class="qlabel">${q.label}</div>
+      <div class="choices">${(q.options||[]).map(o=>`
+        <button class="choice ${sel.includes(o.v)?'sel':''}" onclick="toggleMulti('${q.key}','${o.v}')">
+          <div class="multi-check"></div>
+          <span class="choice-ico">${o.icon||''}</span><span>${o.label}</span>
+        </button>`).join('')}
+      </div>
+      <div class="multi-hint">Meerdere opties mogelijk — tik Volgende als je klaar bent</div>
+    </div>`;
+  }
+  return '<div class="qcard2"><p style="color:var(--muted)">Onbekend vraagtype</p></div>';
+}
+
+function onSlide(key, raw) {
+  const v = parseInt(raw);
+  S.answers[key] = v;
+  const el = document.getElementById('tval');
+  if (!el) return;
+  const cls = v<=10?'c-cold':v<=18?'c-mild':v<=27?'c-warm':'c-hot';
+  const q = S.questions.find(q=>q.key===key);
+  el.className = 'temp-big ' + cls;
+  el.innerHTML = `${v}<span class="temp-unit">${q?q.unit||'°C':'°C'}</span>`;
+}
+
+function pickSingle(key, v) {
+  S.answers[key] = v;
+  renderQ();
+  setTimeout(() => { if (S.qIdx < S.questions.length - 1) nextQ(); }, 180);
+}
+
+function toggleMulti(key, v) {
+  let arr = Array.isArray(S.answers[key]) ? [...S.answers[key]] : [];
+  const i = arr.indexOf(v);
+  i >= 0 ? arr.splice(i,1) : arr.push(v);
+  S.answers[key] = arr;
+  renderQ();
+}
+
+function nextQ() {
+  const q = S.questions[S.qIdx];
+  if (q.type === 'slider' && S.answers[q.key] === undefined) S.answers[q.key] = q.def || 18;
+  if (S.qIdx < S.questions.length - 1) { S.qIdx++; renderQ(); }
+  else { buildRec(); go('rec'); }
+}
+
+function prevQ() {
+  if (S.qIdx > 0) { S.qIdx--; renderQ(); }
+}
+
+// ════════════════════════════════════════════════════════════
+//  RECOMMENDATION ENGINE
+// ════════════════════════════════════════════════════════════
+
+function buildRec() {
+  const a = S.answers;
+  const temp     = a.temperatuur !== undefined ? a.temperatuur : 18;
+  const rain     = a.regen     || 'nee';
+  const ritType  = a.ritType   || 'dagrit';
+  const vertrek  = a.vertrek   || 'overdag';
+  const bagage   = Array.isArray(a.bagage) ? a.bagage : [];
+
+  const early    = vertrek === 'ochtend';
+  const hasRain  = rain === 'ja' || rain === 'misschien';
+  const longRide = ritType === 'dagrit' || ritType === 'touring';
+  const effTemp  = early ? temp - 3 : temp;
+
+  // — JACKET —
+  let jacket, jacketNote;
+  if (effTemp <= 15 || (hasRain && effTemp <= 20)) {
+    if (effTemp <= 15) {
+      jacket = 'Richa Infinity 2 + windvoering';
+      jacketNote = `Windvoering erin — het is ${temp}°C${early?' en je vertrekt vroeg':''}${hasRain?', regen verwacht':''}`;
+    } else {
+      jacket = 'Richa Infinity 2 zonder voering';
+      jacketNote = `Regen verwacht bij ${temp}°C — houd het regenpak bij de hand`;
+    }
+  } else if (effTemp <= 22) {
+    jacket = 'Richa Infinity 2 zonder voering';
+    jacketNote = `Comfortabel bij ${temp}°C zonder windvoering`;
+  } else {
+    jacket = 'Mesh zomerjas';
+    jacketNote = `${temp}°C — maximale ventilatie${hasRain?' ⚠️ mesh is niet waterbestendig':''}`;
+  }
+
+  // — LAYERS —
+  let layers = [];
+  if (effTemp < 12) {
+    layers.push({name:'Thermoshirt',note:`Onder ${temp}°C${early?' + vroeg vertrek':''} — essentieel voor warmtebehoud`});
+  } else if (effTemp < 18) {
+    layers.push({name:'Dunne sporttrui/longsleeve',note:`Overgangsweer bij ${temp}°C — uitdoen als het warmer wordt`});
+    if (effTemp < 14) layers.push({name:'Thermoshirt',note:'Thermoshirt eronder voor extra isolatie'});
+  }
+  layers.push({name:'Motorshirt',note:temp>22?'Lichte basislaag voor warm weer':'Comfortabele basislaag'});
+  if (early && effTemp > 15) {
+    layers.push({name:'Extra warme laag (vroeg vertrek)',note:`Vroeg rijden voelt ${3}°C kouder — pak een extra laag mee of trek die aan bij aankomst`});
+  }
+
+  // — GLOVES —
+  let gloves, glovesNote;
+  if (effTemp <= 12 || (hasRain && effTemp <= 16)) {
+    gloves = 'Winterhandschoenen';
+    glovesNote = `${temp}°C${hasRain?' + regen':''} — maximale warmte en bescherming`;
+  } else if (effTemp <= 22 || hasRain) {
+    gloves = 'Mid-season handschoenen';
+    glovesNote = hasRain?'Betere grip bij nat weer dan zomerhandschoenen':`Beste allround keuze bij ${temp}°C`;
+  } else {
+    gloves = 'Zomerhandschoenen';
+    glovesNote = `${temp}°C en droog — licht en geventileerd`;
+  }
+
+  // — PANTS —
+  let pants = [];
+  if (effTemp < 15 || (early && temp < 18)) {
+    pants.push({name:'Thermobroek (extra laag)',note:`${early?'Vroege start + ':''}koud — extra warmtelaag onder de motorbroek`});
+  }
+  if (effTemp >= 18 && longRide) {
+    pants.push({name:'Airflow zomerbroek',note:`Betere ventilatie voor lange rit bij ${temp}°C`});
+  } else if (effTemp >= 14) {
+    pants.push({name:'Motorjeans',note:`Casual en comfortabel voor ${ritType==='stad'?'de stad':'deze rit'} bij ${temp}°C`});
+  } else {
+    pants.push({name:'Motorjeans',note:'Over thermobroek voor goede bescherming'});
+  }
+
+  // — SHOES —
+  const shoes = 'Dainese Suburb Air';
+  const shoesNote = temp>=15?`Voorkeursschoenen voor ${ritType==='touring'?'lange touring':'deze rit'} bij ${temp}°C`:'Waterbestendig en beschermend';
+  const shoesWarn = 'Timberlands alleen als uiterste optie — minder bescherming bij een val';
+
+  // — NECK —
+  let buff, buffNote;
+  if (temp >= 18 && !early) {
+    buff = 'Zomer buff SPF50';
+    buffNote = `${temp}°C en zon — ademt goed en beschermt tegen UV`;
+  } else {
+    buff = 'Normale buff';
+    buffNote = effTemp<12?'Houdt nek warm bij koude wind':'Beschermt nek bij overgangstemperaturen';
+  }
+
+  // — RAIN —
+  let rainItems = [];
+  if (hasRain) {
+    rainItems.push({name:'Regenpak',note:rain==='ja'?'Regen verwacht — regenpak aandoen voor vertrek':'Mogelijk regen — regenpak in de tas stoppen'});
+  }
+
+  // — BAG —
+  let bagItems = [];
+  if (bagage.includes('tanktas'))   bagItems.push({name:'Tanktas bevestigd',note:'Controleer magneetbevestiging voor vertrek'});
+  if (bagage.includes('achtertas')) bagItems.push({name:'Achtertas bevestigd',note:'Banden goed gespannen?'});
+  if (bagage.includes('topkoffer')) bagItems.push({name:'Topkoffer vergrendeld',note:'Klik hem goed op slot'});
+  if (longRide) {
+    bagItems.push({name:'Water/drinken',note:'Minimaal 0,5L voor onderweg'});
+    bagItems.push({name:'Snack',note:'Energiereep of fruit voor de rit'});
+  }
+  if (ritType === 'touring') bagItems.push({name:'Route / offline maps',note:'Download de route voor je vertrekt'});
+
+  // — BUILD SECTIONS —
+  const mkSec = (id, title, icon, items) => ({id, title, icon, items: items.map((it, i) => ({id:`${id}_${i}`, ...it}))});
+
+  const sections = [
+    mkSec('fixed', 'Altijd mee', '✅', S.fixed.map(f => ({name:f.name, note:''}))),
+    mkSec('jas',   'Bovenkledij — jas', '🧥', [{name:jacket, note:jacketNote}]),
+    mkSec('laag',  'Basislagen', '👕', layers),
+    mkSec('broek', 'Onderkledij', '👖', pants),
+    mkSec('hand',  'Handen', '🧤', [{name:gloves, note:glovesNote}]),
+    mkSec('nek',   'Nek', '🧣', [{name:buff, note:buffNote}]),
+    mkSec('sch',   'Schoenen', '👢', [{name:shoes, note:shoesNote, warn:shoesWarn}]),
+  ];
+  if (rainItems.length) sections.push(mkSec('regen','Regengear','🌧️',rainItems));
+  if (bagItems.length)  sections.push(mkSec('tas','Meenemen in tas','🎒',bagItems));
+
+  S.recSections = sections;
+  S.recItems = sections.flatMap(s => s.items);
+  S.recChecked = {};
+  S.recItems.forEach(it => { S.recChecked[it.id] = false; });
+
+  const morningNote = early ? `⏰ Vroeg vertrek — windchill maakt het ±3°C kouder. Effectieve rijtemperatuur: ca. ${effTemp}°C` : null;
+  S._morningNote = morningNote;
+}
+
+function renderRec() {
+  const checked = Object.values(S.recChecked).filter(Boolean).length;
+  const total = S.recItems.length;
+  document.getElementById('rec-count-txt').textContent = `${checked}/${total}`;
+  document.getElementById('rec-pbar').style.width = total ? (checked/total*100)+'%' : '0%';
+
+  let html = '';
+  if (S._morningNote) html += `<div class="warn-box mb12">⏰ ${S._morningNote.replace(/^⏰ /,'')}</div>`;
+
+  S.recSections.forEach(sec => {
+    html += `<div class="rec-section">
+      <div class="rec-sec-hdr"><span>${sec.icon}</span>${sec.title}</div>
+      ${sec.items.map(it => {
+        const chk = S.recChecked[it.id];
+        return `<div class="rec-item ${chk?'done':''}" id="ri-${it.id}">
+          <div class="rec-cb ${chk?'chk':''}" onclick="toggleRec('${it.id}')"></div>
+          <div style="flex:1">
+            <div class="rec-name">${it.name}</div>
+            ${it.note?`<div class="rec-note">${it.note}</div>`:''}
+            ${it.warn?`<div class="warn-box" style="margin-top:8px">⚠️ ${it.warn}</div>`:''}
+          </div>
+        </div>`;
+      }).join('')}
+    </div>`;
+  });
+
+  document.getElementById('rec-content').innerHTML = html;
+}
+
+function toggleRec(id) {
+  S.recChecked[id] = !S.recChecked[id];
+  renderRec();
+}
+
+function saveRide() {
+  const ride = {
+    id: 'r'+Date.now(), date: new Date().toISOString(),
+    answers: {...S.answers},
+  };
+  S.history.unshift(ride);
+  if (S.history.length > 60) S.history = S.history.slice(0,60);
+  persist();
+  showToast('Rit opgeslagen ✅');
+}
+
+function repeatRide(id) {
+  const r = S.history.find(h => h.id === id);
+  if (!r) return;
+  S.answers = {...r.answers};
+  buildRec();
+  go('rec');
+}
+
+// ════════════════════════════════════════════════════════════
+//  GEAR MANAGEMENT
+// ════════════════════════════════════════════════════════════
+
+const CATS = [
+  {id:'all',label:'Alles'},{id:'jas',label:'Jas'},{id:'laag',label:'Lagen'},
+  {id:'handschoenen',label:'Handschoenen'},{id:'broek',label:'Broek'},
+  {id:'schoenen',label:'Schoenen'},{id:'nek',label:'Nek'},
+  {id:'regen',label:'Regen'},{id:'overig',label:'Overig'},
+];
+
+function catLabel(id) { return (CATS.find(c=>c.id===id)||{label:id}).label; }
+
+function renderGear() {
+  document.getElementById('gear-pills').innerHTML = CATS.map(c =>
+    `<span class="pill ${S.gearFilter===c.id?'on':''}" onclick="setGearFilter('${c.id}')">${c.label}</span>`
+  ).join('');
+  const items = S.gearFilter==='all' ? S.gear : S.gear.filter(g=>g.category===S.gearFilter);
+  if (!items.length) {
+    document.getElementById('gear-list').innerHTML = `<div class="empty"><div class="empty-ico">🧤</div><p>Geen items gevonden</p></div>`;
+    return;
+  }
+  document.getElementById('gear-list').innerHTML = items.map(g => `
+    <div class="gear-card">
+      <div class="gear-info">
+        <div class="gear-name">${g.name}</div>
+        <div class="gear-meta">${catLabel(g.category)} · ${g.tempMin}–${g.tempMax}°C · ${rainLabel2(g.rain)}</div>
+        ${g.note?`<div class="gear-note-txt">${g.note}</div>`:''}
+      </div>
+      <div class="gear-acts">
+        <button class="ico-btn2" onclick="openEditGear('${g.id}')">✏️</button>
+        <button class="ico-btn2" onclick="delGear('${g.id}')">🗑️</button>
+      </div>
+    </div>`).join('');
+}
+
+function rainLabel2(v) { return {any:'Altijd',yes:'Bij regen',no:'Droog'}[v]||v; }
+
+function setGearFilter(cat) { S.gearFilter = cat; renderGear(); }
+
+function openAddGear() {
+  document.getElementById('m-gear-title').textContent = 'Gear toevoegen';
+  document.getElementById('mg-id').value = '';
+  document.getElementById('mg-name').value = '';
+  document.getElementById('mg-cat').value = 'jas';
+  document.getElementById('mg-tmin').value = '';
+  document.getElementById('mg-tmax').value = '';
+  document.getElementById('mg-rain').value = 'any';
+  document.getElementById('mg-note').value = '';
+  openModal('m-gear');
+}
+
+function openEditGear(id) {
+  const g = S.gear.find(g=>g.id===id);
+  if (!g) return;
+  document.getElementById('m-gear-title').textContent = 'Gear bewerken';
+  document.getElementById('mg-id').value = id;
+  document.getElementById('mg-name').value = g.name;
+  document.getElementById('mg-cat').value = g.category;
+  document.getElementById('mg-tmin').value = g.tempMin;
+  document.getElementById('mg-tmax').value = g.tempMax;
+  document.getElementById('mg-rain').value = g.rain||'any';
+  document.getElementById('mg-note').value = g.note||'';
+  openModal('m-gear');
+}
+
+function saveGear() {
+  const name = document.getElementById('mg-name').value.trim();
+  if (!name) { showToast('⚠️ Naam is verplicht'); return; }
+  const id = document.getElementById('mg-id').value;
+  const item = {
+    id: id || 'g'+Date.now(), name,
+    category: document.getElementById('mg-cat').value,
+    tempMin: parseInt(document.getElementById('mg-tmin').value)||0,
+    tempMax: parseInt(document.getElementById('mg-tmax').value)||40,
+    rain: document.getElementById('mg-rain').value,
+    note: document.getElementById('mg-note').value.trim(),
+  };
+  if (id) { const i = S.gear.findIndex(g=>g.id===id); if(i>=0) S.gear[i]=item; }
+  else S.gear.push(item);
+  persist(); closeModal('m-gear'); renderGear();
+}
+
+function delGear(id) {
+  confirmDialog('Gear verwijderen?', 'Dit item wordt uit je uitrustingslijst verwijderd.', () => {
+    S.gear = S.gear.filter(g=>g.id!==id);
+    persist(); renderGear();
+  });
+}
+
+// ════════════════════════════════════════════════════════════
+//  HISTORY
+// ════════════════════════════════════════════════════════════
+
+function renderHistory() {
+  if (!S.history.length) {
+    document.getElementById('s-history').querySelector('.scroll').innerHTML =
+      `<div class="empty" style="padding-top:60px"><div class="empty-ico">📋</div><p>Geen ritten opgeslagen</p></div>`;
+    return;
+  }
+  document.getElementById('history-list').innerHTML = S.history.map(r => `
+    <div class="hist-card">
+      <div class="hist-date">${fmtDate(r.date)}</div>
+      <div class="hist-title">${rideTitle(r.answers)}</div>
+      <div class="hist-tags">
+        ${r.answers.temperatuur!==undefined?`<span class="hist-tag">🌡️ ${r.answers.temperatuur}°C</span>`:''}
+        ${r.answers.regen?`<span class="hist-tag">${{nee:'☀️ Droog',misschien:'🌤️ Misschien',ja:'🌧️ Regen'}[r.answers.regen]||''}</span>`:''}
+        ${r.answers.ritType?`<span class="hist-tag">${{kort:'Korte rit',stad:'Stad',dagrit:'Dagrit',touring:'Touring'}[r.answers.ritType]||''}</span>`:''}
+        ${r.answers.vertrek?`<span class="hist-tag">${{ochtend:'🌅 Vroeg',overdag:'☀️ Overdag',aldag:'🕐 Hele dag'}[r.answers.vertrek]||''}</span>`:''}
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-ghost btn-sm" onclick="repeatRide('${r.id}')">🔄 Herhalen</button>
+        <button class="btn btn-secondary btn-sm" style="max-width:50px" onclick="delHistRide('${r.id}')">🗑️</button>
+      </div>
+    </div>`).join('');
+}
+
+function delHistRide(id) {
+  confirmDialog('Rit verwijderen?', 'Deze rit wordt uit je geschiedenis verwijderd.', () => {
+    S.history = S.history.filter(r=>r.id!==id);
+    persist(); renderHistory();
+  });
+}
+
+function clearHistory() {
+  confirmDialog('Geschiedenis wissen?', 'Alle opgeslagen ritten worden verwijderd.', () => {
+    S.history = []; persist(); renderHistory();
+  });
+}
+
+// ════════════════════════════════════════════════════════════
+//  SETTINGS
+// ════════════════════════════════════════════════════════════
+
+function renderSettings() {
+  document.getElementById('q-list').innerHTML = S.questions.map(q => `
+    <div class="q-row">
+      <div class="q-row-info">
+        <div class="q-row-label">${q.label}</div>
+        <div class="q-row-type">${{slider:'Slider',single:'Enkelvoudig',multi:'Meervoudig'}[q.type]||q.type}</div>
+      </div>
+      <button class="ico-btn2" onclick="openEditQuestion('${q.id}')">✏️</button>
+      <button class="ico-btn2" onclick="delQuestion('${q.id}')">🗑️</button>
+    </div>`).join('');
+
+  document.getElementById('fixed-list').innerHTML = S.fixed.map(f => `
+    <div class="q-row">
+      <div class="q-row-info"><div class="q-row-label">${f.name}</div></div>
+      <button class="ico-btn2" onclick="delFixed('${f.id}')">🗑️</button>
+    </div>`).join('');
+}
+
+function openAddQuestion() {
+  document.getElementById('m-q-title').textContent = 'Vraag toevoegen';
+  document.getElementById('mq-id').value = '';
+  document.getElementById('mq-label').value = '';
+  document.getElementById('mq-type').value = 'single';
+  document.getElementById('mq-key').value = '';
+  renderQOptsField();
+  openModal('m-question');
+}
+
+function openEditQuestion(id) {
+  const q = S.questions.find(q=>q.id===id);
+  if (!q) return;
+  document.getElementById('m-q-title').textContent = 'Vraag bewerken';
+  document.getElementById('mq-id').value = id;
+  document.getElementById('mq-label').value = q.label;
+  document.getElementById('mq-type').value = q.type;
+  document.getElementById('mq-key').value = q.key;
+  renderQOptsField();
+  if (q.options) {
+    const el = document.getElementById('mq-opts');
+    if (el) el.value = q.options.map(o=>o.label).join('\n');
+  }
+  openModal('m-question');
+}
+
+function renderQOptsField() {
+  const type = document.getElementById('mq-type').value;
+  document.getElementById('mq-opts-wrap').innerHTML = type === 'slider'
+    ? '<p style="font-size:13px;color:var(--muted);padding:8px 0">Slider: geen opties nodig (range 0–40°C)</p>'
+    : `<div class="fg"><label class="flabel">Opties (één per regel)</label>
+       <textarea class="finput" id="mq-opts" rows="4" placeholder="Optie 1&#10;Optie 2&#10;Optie 3"></textarea></div>`;
+}
+
+function saveQuestion() {
+  const label = document.getElementById('mq-label').value.trim();
+  const key   = document.getElementById('mq-key').value.trim().replace(/\s+/g,'');
+  if (!label || !key) { showToast('⚠️ Vul label en sleutel in'); return; }
+  const type = document.getElementById('mq-type').value;
+  let options;
+  if (type !== 'slider') {
+    const el = document.getElementById('mq-opts');
+    if (el) options = el.value.split('\n').map(l=>l.trim()).filter(Boolean)
+      .map(l=>({v:l.toLowerCase().replace(/\s+/g,'_'),label:l,icon:''}));
+  }
+  const q = {
+    id: document.getElementById('mq-id').value || 'q'+Date.now(),
+    key, label, type,
+    ...(options ? {options} : {}),
+    ...(type==='slider' ? {min:0,max:40,unit:'°C',def:18} : {}),
+  };
+  const editId = document.getElementById('mq-id').value;
+  if (editId) { const i=S.questions.findIndex(q=>q.id===editId); if(i>=0) S.questions[i]=q; }
+  else S.questions.push(q);
+  persist(); closeModal('m-question'); renderSettings();
+}
+
+function delQuestion(id) {
+  confirmDialog('Vraag verwijderen?', 'Deze vraag wordt uit de ritplanning verwijderd.', () => {
+    S.questions = S.questions.filter(q=>q.id!==id);
+    persist(); renderSettings();
+  });
+}
+
+function openAddFixed() {
+  document.getElementById('mf-name').value = '';
+  openModal('m-fixed');
+}
+
+function saveFixed() {
+  const name = document.getElementById('mf-name').value.trim();
+  if (!name) return;
+  S.fixed.push({id:'f'+Date.now(), name});
+  persist(); closeModal('m-fixed'); renderSettings();
+}
+
+function delFixed(id) {
+  confirmDialog('Item verwijderen?', 'Dit item wordt van de vaste lijst verwijderd.', () => {
+    S.fixed = S.fixed.filter(f=>f.id!==id);
+    persist(); renderSettings();
+  });
+}
+
+function resetAll() {
+  confirmDialog('Alles resetten?', 'Je gear-aanpassingen en rittengeschiedenis worden verwijderd. Standaarddata wordt hersteld.', () => {
+    localStorage.removeItem('motorapp2');
+    location.reload();
+  });
+}
+
+// ════════════════════════════════════════════════════════════
+//  HELPERS
+// ════════════════════════════════════════════════════════════
+
+function rideTitle(a) {
+  const parts = [];
+  if (a.temperatuur !== undefined) parts.push(`${a.temperatuur}°C`);
+  if (a.ritType) parts.push({kort:'Korte rit',stad:'Stad',dagrit:'Dagrit',touring:'Touring'}[a.ritType]||a.ritType);
+  if (a.vertrek === 'ochtend') parts.push('vroeg vertrek');
+  return parts.join(' · ') || 'Motorrit';
+}
+
+function fmtDate(iso) {
+  return new Date(iso).toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+}
+
+function confirmDialog(title, msg, onOk) {
+  document.getElementById('m-confirm-title').textContent = title;
+  document.getElementById('m-confirm-msg').textContent = msg;
+  const okBtn = document.getElementById('m-confirm-ok');
+  okBtn.onclick = () => { closeModal('m-confirm'); onOk(); };
+  openModal('m-confirm');
+}
+
+let _toastTimer;
+function showToast(msg) {
+  let el = document.getElementById('toast');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'toast';
+    el.style.cssText = 'position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#333;color:#fff;padding:10px 20px;border-radius:20px;font-size:14px;z-index:999;transition:opacity .3s;white-space:nowrap;';
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.style.opacity = '1';
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => { el.style.opacity = '0'; }, 2200);
+}
+
+// Intercept go('rec') to trigger render
+const _origGo = go;
+window.go = function(name) {
+  _origGo(name);
+  if (name === 'rec') renderRec();
+};
+
+// ════════════════════════════════════════════════════════════
+//  BOOT
+// ════════════════════════════════════════════════════════════
+
+load();
+renderHome();
+</script>
+</body>
+</html>
