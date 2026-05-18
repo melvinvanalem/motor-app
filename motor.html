@@ -274,6 +274,10 @@ textarea.finput{resize:vertical;min-height:80px;}
     <div id="fixed-list"></div>
     <button class="btn btn-ghost btn-sm mt8" onclick="openAddFixed()">+ Item toevoegen</button>
     <div class="divider mt16"></div>
+    <div class="sec-title">Sync instellingen (GitHub Gist)</div>
+    <div id="gist-status"></div>
+    <div id="gist-actions" class="mt8"></div>
+    <div class="divider mt16"></div>
     <div class="sec-title">Data</div>
     <button class="btn btn-danger btn-sm" onclick="resetAll()">⚠️ Alle data resetten</button>
   </div>
@@ -457,6 +461,7 @@ function persist() {
   localStorage.setItem('motorapp2', JSON.stringify({
     questions: S.questions, gear: S.gear, fixed: S.fixed, history: S.history,
   }));
+  if (!skipGistSync) debouncedGistSync();
 }
 
 // ════════════════════════════════════════════════════════════
@@ -920,6 +925,8 @@ function renderSettings() {
       <div class="q-row-info"><div class="q-row-label">${f.name}</div></div>
       <button class="ico-btn2" onclick="delFixed('${f.id}')">🗑️</button>
     </div>`).join('');
+
+  renderGistStatus();
 }
 
 function openAddQuestion() {
@@ -1059,11 +1066,194 @@ window.go = function(name) {
 };
 
 // ════════════════════════════════════════════════════════════
+//  GIST SYNC
+// ════════════════════════════════════════════════════════════
+
+let skipGistSync = false;
+let _gistDebounceTimer = null;
+const GIST_FILENAME = 'motor-settings.json';
+const GIST_API = 'https://api.github.com/gists';
+
+function initGistCredentials() {
+  const params = new URLSearchParams(location.search);
+  const urlToken = params.get('token');
+  const urlGist = params.get('gist');
+  if (urlToken) localStorage.setItem('motor_gist_token', urlToken);
+  if (urlGist) localStorage.setItem('motor_gist_id', urlGist);
+  if (urlToken || urlGist) {
+    params.delete('token');
+    params.delete('gist');
+    const qs = params.toString();
+    const clean = location.pathname + (qs ? '?' + qs : '') + location.hash;
+    history.replaceState({}, '', clean);
+  }
+}
+
+function getGistCreds() {
+  return {
+    token: localStorage.getItem('motor_gist_token'),
+    gistId: localStorage.getItem('motor_gist_id'),
+  };
+}
+
+function hasGistCreds() {
+  const { token, gistId } = getGistCreds();
+  return !!(token && gistId);
+}
+
+async function saveToGist(silent = false) {
+  const { token, gistId } = getGistCreds();
+  if (!token || !gistId) {
+    if (!silent) showToast('⚠️ Geen Gist sync ingesteld');
+    return false;
+  }
+  const data = localStorage.getItem('motorapp2') || '{}';
+  try {
+    const res = await fetch(`${GIST_API}/${gistId}`, {
+      method: 'PATCH',
+      headers: {
+        'Authorization': `token ${token}`,
+        'Accept': 'application/vnd.github+json',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        files: { [GIST_FILENAME]: { content: data } },
+      }),
+    });
+    if (!res.ok) {
+      if (!silent) {
+        if (res.status === 401) showToast('Ongeldige token — controleer je GitHub token.');
+        else if (res.status === 404) showToast('Gist niet gevonden — controleer het Gist ID.');
+        else showToast('Gist-fout (' + res.status + ')');
+      }
+      return false;
+    }
+    if (!silent) showToast('Opgeslagen naar Gist ✅');
+    return true;
+  } catch (e) {
+    if (!silent) showToast('Geen verbinding — wijzigingen worden lokaal opgeslagen.');
+    return false;
+  }
+}
+
+async function loadFromGist() {
+  const { token, gistId } = getGistCreds();
+  if (!token || !gistId) throw new Error('NO_CREDS');
+  const res = await fetch(`${GIST_API}/${gistId}`, {
+    headers: {
+      'Authorization': `token ${token}`,
+      'Accept': 'application/vnd.github+json',
+    },
+  });
+  if (res.status === 401) throw new Error('AUTH');
+  if (res.status === 404) throw new Error('NOT_FOUND');
+  if (!res.ok) throw new Error('HTTP_' + res.status);
+  const j = await res.json();
+  const file = j.files && j.files[GIST_FILENAME];
+  if (!file) throw new Error('FILE_MISSING');
+  return file.content;
+}
+
+function applyFromGist(content) {
+  if (!content) return;
+  skipGistSync = true;
+  try {
+    JSON.parse(content);
+    localStorage.setItem('motorapp2', content);
+  } finally {
+    skipGistSync = false;
+  }
+}
+
+function debouncedGistSync() {
+  if (skipGistSync) return;
+  if (!hasGistCreds()) return;
+  clearTimeout(_gistDebounceTimer);
+  _gistDebounceTimer = setTimeout(() => saveToGist(true), 2000);
+}
+
+function disconnectGist() {
+  confirmDialog('Gist sync ontkoppelen?', 'Token en Gist ID worden gewist. Je lokale data blijft behouden.', () => {
+    localStorage.removeItem('motor_gist_token');
+    localStorage.removeItem('motor_gist_id');
+    location.reload();
+  });
+}
+
+async function manualSaveToGist() {
+  await saveToGist(false);
+}
+
+async function manualLoadFromGist() {
+  const { token, gistId } = getGistCreds();
+  if (!token || !gistId) { showToast('⚠️ Geen Gist sync ingesteld'); return; }
+  try {
+    const content = await loadFromGist();
+    applyFromGist(content);
+    load();
+    showToast('Geladen vanaf Gist ✅');
+    go('home');
+    renderSettings();
+  } catch (e) {
+    if (e.message === 'AUTH') showToast('Ongeldige token — controleer je GitHub token.');
+    else if (e.message === 'NOT_FOUND') showToast('Gist niet gevonden — controleer het Gist ID.');
+    else if (e.message === 'FILE_MISSING') showToast('Bestand niet gevonden in Gist.');
+    else showToast('Geen verbinding — wijzigingen worden lokaal opgeslagen.');
+  }
+}
+
+function renderGistStatus() {
+  const { token, gistId } = getGistCreds();
+  const statusEl = document.getElementById('gist-status');
+  const actionsEl = document.getElementById('gist-actions');
+  if (!statusEl || !actionsEl) return;
+  if (token && gistId) {
+    const masked = '••••••' + gistId.slice(-6);
+    statusEl.innerHTML = `
+      <div class="q-row" style="border-color:var(--success)">
+        <div class="q-row-info">
+          <div class="q-row-label" style="color:var(--success)">✓ Gist sync actief</div>
+          <div class="q-row-type">Gist ID: ${masked}</div>
+        </div>
+      </div>`;
+    actionsEl.innerHTML = `
+      <div class="btn-row">
+        <button class="btn btn-secondary btn-sm" onclick="manualSaveToGist()">⬆ Opslaan naar Gist</button>
+        <button class="btn btn-secondary btn-sm" onclick="manualLoadFromGist()">⬇ Laden vanaf Gist</button>
+      </div>
+      <button class="btn btn-ghost btn-sm mt8" onclick="disconnectGist()">Ontkoppelen</button>`;
+  } else {
+    statusEl.innerHTML = `
+      <div class="q-row" style="border-color:var(--warning)">
+        <div class="q-row-info">
+          <div class="q-row-label" style="color:var(--warning)">⚠ Gist sync staat uit</div>
+          <div class="q-row-type">Voeg ?token= en ?gist= toe aan de URL om sync in te schakelen.</div>
+        </div>
+      </div>`;
+    actionsEl.innerHTML = '';
+  }
+}
+
+// ════════════════════════════════════════════════════════════
 //  BOOT
 // ════════════════════════════════════════════════════════════
 
-load();
-renderHome();
+(async function boot() {
+  initGistCredentials();
+  if (hasGistCreds()) {
+    try {
+      const content = await Promise.race([
+        loadFromGist(),
+        new Promise((_, rej) => setTimeout(() => rej(new Error('TIMEOUT')), 3000)),
+      ]);
+      if (content) applyFromGist(content);
+    } catch (e) {
+      // Silent fallback to localStorage
+    }
+  }
+  load();
+  renderHome();
+})();
 </script>
 </body>
 </html>
