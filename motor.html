@@ -1080,13 +1080,10 @@ function initGistCredentials() {
   const urlGist = params.get('gist');
   if (urlToken) localStorage.setItem('motor_gist_token', urlToken);
   if (urlGist) localStorage.setItem('motor_gist_id', urlGist);
-  if (urlToken || urlGist) {
-    params.delete('token');
-    params.delete('gist');
-    const qs = params.toString();
-    const clean = location.pathname + (qs ? '?' + qs : '') + location.hash;
-    history.replaceState({}, '', clean);
-  }
+  // URL params worden bewust NIET gestript: iOS Safari/PWA wist localStorage
+  // na ~7 dagen inactiviteit (ITP). Door de params in de URL te laten staan,
+  // bewaart het homescreen-icoon ze en wordt localStorage bij elke launch
+  // opnieuw geseed. Dit maakt de sync self-healing tegen iOS-eviction.
 }
 
 function getGistCreds() {
